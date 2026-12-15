@@ -15,9 +15,9 @@ public class PostService {
         return posts;
     }
     
-    public Post createPost (Post incomingPost){
-        Post savedPost = new Post(nextId++, incomingPost.title(), incomingPost.content());
-        posts.add(savedPost);
-        return savedPost;
-    }
+    public Post createPost(CreatePostRequest incomingPost) {
+    Post savedPost = new Post(nextId++, incomingPost.title(), incomingPost.content());
+    posts.add(savedPost);
+    return savedPost;
+}
 }

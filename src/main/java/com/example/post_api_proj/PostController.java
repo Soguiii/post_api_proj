@@ -22,9 +22,9 @@ public class PostController {
         return postService.getAllPosts();
     }
 
-    @PostMapping("/posts")
+   @PostMapping("/posts")
     @ResponseStatus(HttpStatus.CREATED)
-    public Post createPost(@RequestBody Post newPost) {
+        public Post createPost(@RequestBody CreatePostRequest newPost) {
         return postService.createPost(newPost);
     }
 }
