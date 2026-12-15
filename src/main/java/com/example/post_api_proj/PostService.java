@@ -1,23 +1,30 @@
 package com.example.post_api_proj;
 
-import java.util.ArrayList;
 import java.util.List;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
-@Service 
+@Service
 public class PostService {
-    private final List<Post> posts = new ArrayList<>(List.of(
-        new Post(1, "First Post", "Spring Boot Is Running")
-    ));
-    private int nextId = 2;
 
-    public List<Post> getAllPosts(){
-        return posts;
+    private final PostRepository postRepository;
+
+    public PostService(PostRepository postRepository) {
+        this.postRepository = postRepository;
     }
-    
+
+    public List<Post> getAllPosts() {
+        return postRepository.findAll();
+    }
+
     public Post createPost(CreatePostRequest incomingPost) {
-    Post savedPost = new Post(nextId++, incomingPost.title(), incomingPost.content());
-    posts.add(savedPost);
-    return savedPost;
-}
+        Post newPost = new Post(incomingPost.title(), incomingPost.content());
+        return postRepository.save(newPost);
+    }
+
+    public Post getPostById(int id) {
+        return postRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Post not found"));
+    }
 }
