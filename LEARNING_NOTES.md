@@ -10,13 +10,14 @@ There is no frontend UI (no HTML/CSS/React). Clients like **Postman** or a web b
 - **Language & Build:** Java 21, Maven (`pom.xml`)
 - **Web Server & API:** Spring Boot Web (`spring-boot-starter-web`) with embedded **Tomcat** on port `8080`
 - **Database & ORM:** PostgreSQL (running in Docker) + Spring Data JPA / Hibernate (`spring-boot-starter-data-jpa`)
-- **Validation (started for Day 4):** Bean Validation (`spring-boot-starter-validation`)
+- **Validation:** Bean Validation (`spring-boot-starter-validation`)
 
 ### Project File Map
 - `src/main/java/com/example/post_api_proj/PostApiProjApplication.java` — Main entry point (`@SpringBootApplication`) that starts Tomcat and wires the app.
 - `src/main/java/com/example/post_api_proj/PostController.java` — HTTP layer (`@RestController`) handling `GET`, `POST`, `PUT`, and `DELETE` endpoints for `/posts`.
 - `src/main/java/com/example/post_api_proj/CreatePostRequest.java` — Input DTO (`record`) with validation rules for creating a post (`title`, `content`).
 - `src/main/java/com/example/post_api_proj/UpdatePostRequest.java` — Input DTO (`record`) with validation rules for updating a post (`title`, `content`).
+- `src/main/java/com/example/post_api_proj/GlobalExceptionHandler.java` — Global error handler (`@RestControllerAdvice`) returning clean JSON for validation (`400`) and not-found (`404`) errors.
 - `src/main/java/com/example/post_api_proj/PostService.java` — Business logic layer (`@Service`) between the controller and repository.
 - `src/main/java/com/example/post_api_proj/PostRepository.java` — Database interface extending `JpaRepository<Post, Integer>`.
 - `src/main/java/com/example/post_api_proj/Post.java` — JPA `@Entity` mapped to the `posts` table in PostgreSQL.
@@ -24,28 +25,28 @@ There is no frontend UI (no HTML/CSS/React). Clients like **Postman** or a web b
 
 ---
 
-## 2. What You Learned (Days 1–3)
+## 2. What You Learned (Phases 1–4)
 
-### Day 1 — Spring Boot & Embedded Tomcat
+### Phase 1 — Spring Boot & Embedded Tomcat
 - **`@SpringBootApplication`** scans your package, wires classes together automatically, and launches the embedded **Tomcat** web server on `localhost:8080`.
 - **Tomcat** is the "front door / mail slot" of your backend—it listens on port `8080` for HTTP requests from Postman or your browser and sends HTTP responses back.
 - **`pom.xml`** manages all project dependencies.
 
-### Day 2 — Layered Architecture & Web MVC
+### Phase 2 — Layered Architecture & Web MVC
 Your API is split into clean layers so each class has one job:
 1. **Controller (`@RestController`)**: Receives HTTP requests (`@GetMapping("/posts")`, `@PostMapping("/posts")`), reads JSON via `@RequestBody`, and sets HTTP status codes like `@ResponseStatus(HttpStatus.CREATED)` (`201`).
 2. **DTO (`CreatePostRequest`)**: Defines the exact JSON input the client is allowed to send, keeping internal fields like `id` separate.
 3. **Service (`@Service`)**: Contains business logic, converts DTOs into `Post` entities, and handles errors (e.g., `404 NOT_FOUND`).
 - **Constructor Injection**: Passing `PostService` into `PostController` and `PostRepository` into `PostService` lets Spring supply those objects automatically.
 
-### Day 3 — PostgreSQL, Docker & Spring Data JPA
+### Phase 3 — PostgreSQL, Docker & Spring Data JPA
 - **`@Entity` & `@Table(name="posts")`**: Maps the `Post` Java class to the `posts` table in PostgreSQL.
 - **`@Id` & `@GeneratedValue(strategy = GenerationType.IDENTITY)`**: Lets PostgreSQL auto-generate `id` (`1, 2, 3...`) on insert.
 - **`JpaRepository<Post, Integer>`**: Gives you `.findAll()`, `.findById(id)`, `.save(post)`, and `.deleteById(id)` without writing SQL by hand.
 - **`spring.jpa.hibernate.ddl-auto=update`**: Automatically creates/updates database tables to match `@Entity` classes.
 - **`spring.jpa.show-sql=true`**: Prints the generated SQL (`Hibernate: insert into posts ...`, `Hibernate: select ...`) in the terminal.
 
-### Day 4 — Full CRUD & Input Validation
+### Phase 4 — Full CRUD, Validation & Error Handling
 - **DTO (Data Transfer Object)**: A simple `record` (`CreatePostRequest`, `UpdatePostRequest`) that controls what JSON the client is allowed to send (for example, keeping `id` out of the request body so PostgreSQL generates it).
 - **`@Valid`**: Placed before `@RequestBody` in `PostController` so Spring runs `@NotBlank` and `@Size` checks *before* entering the method.
   - Invalid field values (like `""` or `"   "`) throw `MethodArgumentNotValidException` (`400 Bad Request`) and never touch PostgreSQL.
@@ -57,6 +58,9 @@ Your API is split into clean layers so each class has one job:
   - **Read One (`GET /posts/{id}`)** → `postRepository.findById(id)` → `SELECT ... WHERE id=?` → **`200 OK`** (or **`404 Not Found`**)
   - **Update (`PUT /posts/{id}`)** → `getPostById(id)` + `.setTitle/.setContent` + `save(...)` → `SELECT` then `UPDATE` → **`200 OK`** (or **`404 Not Found`**)
   - **Delete (`DELETE /posts/{id}`)** → `getPostById(id)` + `delete(...)` → `SELECT` then `DELETE` → **`204 No Content`** (or **`404 Not Found`**)
+- **Global Error Handling (`@RestControllerAdvice` + `@ExceptionHandler`)**:
+  - Catches `MethodArgumentNotValidException` (`400`) and `ResponseStatusException` (`404`) across all controllers so errors return clean, consistent JSON instead of Spring's default error payload.
+  - Built-in Java features used: `for` loops / lambdas (`err -> ...`) and `LinkedHashMap` to preserve JSON key order.
 
 ---
 
@@ -104,8 +108,10 @@ docker logs post-api-db
 ---
 
 ## 5. Roadmap Status
-- **Days 1–3:** Completed & verified
-- **Day 4 (In Progress — Almost Done):** `@Valid` and full CRUD (`GET /posts/{id}`, `PUT /posts/{id}`, `DELETE /posts/{id}`) done; clean JSON error responses (`@RestControllerAdvice`) remaining
-- **Day 5:** Flyway database migrations
-- **Day 6:** Docker & Docker Compose
-- **Day 7:** Swagger/OpenAPI docs & Postman Collection
+- **Phase 1 — Spring Boot & Embedded Tomcat:** Completed
+- **Phase 2 — Layered Architecture & Web MVC (`GET` / `POST`):** Completed
+- **Phase 3 — PostgreSQL, Docker & Spring Data JPA:** Completed
+- **Phase 4 — Full CRUD, Validation (`@Valid`) & Clean Error Handling (`@RestControllerAdvice`):** Completed
+- **Phase 5 — Flyway Database Migrations:** Upcoming
+- **Phase 6 — Docker & Docker Compose:** Upcoming
+- **Phase 7 — Swagger/OpenAPI Docs & Postman Collection:** Upcoming
