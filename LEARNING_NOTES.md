@@ -1,0 +1,111 @@
+# `post-api_proj` — Project Overview & Learning Notes
+
+## 1. What Is This Project?
+
+`post-api_proj` is a **pure backend REST API** built with **Java 21** and **Spring Boot 4.2.0** (Maven) that lets clients create and retrieve posts stored permanently in a **PostgreSQL** database.
+
+There is no frontend UI (no HTML/CSS/React). Clients like **Postman** or a web browser send HTTP requests to `localhost:8080`, and the backend responds with **JSON**.
+
+### Tech Stack
+- **Language & Build:** Java 21, Maven (`pom.xml`)
+- **Web Server & API:** Spring Boot Web (`spring-boot-starter-web`) with embedded **Tomcat** on port `8080`
+- **Database & ORM:** PostgreSQL (running in Docker) + Spring Data JPA / Hibernate (`spring-boot-starter-data-jpa`)
+- **Validation (started for Day 4):** Bean Validation (`spring-boot-starter-validation`)
+
+### Project File Map
+- `src/main/java/com/example/post_api_proj/PostApiProjApplication.java` — Main entry point (`@SpringBootApplication`) that starts Tomcat and wires the app.
+- `src/main/java/com/example/post_api_proj/PostController.java` — HTTP layer (`@RestController`) handling `GET`, `POST`, `PUT`, and `DELETE` endpoints for `/posts`.
+- `src/main/java/com/example/post_api_proj/CreatePostRequest.java` — Input DTO (`record`) with validation rules for creating a post (`title`, `content`).
+- `src/main/java/com/example/post_api_proj/UpdatePostRequest.java` — Input DTO (`record`) with validation rules for updating a post (`title`, `content`).
+- `src/main/java/com/example/post_api_proj/PostService.java` — Business logic layer (`@Service`) between the controller and repository.
+- `src/main/java/com/example/post_api_proj/PostRepository.java` — Database interface extending `JpaRepository<Post, Integer>`.
+- `src/main/java/com/example/post_api_proj/Post.java` — JPA `@Entity` mapped to the `posts` table in PostgreSQL.
+- `src/main/resources/application.properties` — Database connection settings (`localhost:5432/post_api_db`) and Hibernate config (`ddl-auto=update`, `show-sql=true`).
+
+---
+
+## 2. What You Learned (Days 1–3)
+
+### Day 1 — Spring Boot & Embedded Tomcat
+- **`@SpringBootApplication`** scans your package, wires classes together automatically, and launches the embedded **Tomcat** web server on `localhost:8080`.
+- **Tomcat** is the "front door / mail slot" of your backend—it listens on port `8080` for HTTP requests from Postman or your browser and sends HTTP responses back.
+- **`pom.xml`** manages all project dependencies.
+
+### Day 2 — Layered Architecture & Web MVC
+Your API is split into clean layers so each class has one job:
+1. **Controller (`@RestController`)**: Receives HTTP requests (`@GetMapping("/posts")`, `@PostMapping("/posts")`), reads JSON via `@RequestBody`, and sets HTTP status codes like `@ResponseStatus(HttpStatus.CREATED)` (`201`).
+2. **DTO (`CreatePostRequest`)**: Defines the exact JSON input the client is allowed to send, keeping internal fields like `id` separate.
+3. **Service (`@Service`)**: Contains business logic, converts DTOs into `Post` entities, and handles errors (e.g., `404 NOT_FOUND`).
+- **Constructor Injection**: Passing `PostService` into `PostController` and `PostRepository` into `PostService` lets Spring supply those objects automatically.
+
+### Day 3 — PostgreSQL, Docker & Spring Data JPA
+- **`@Entity` & `@Table(name="posts")`**: Maps the `Post` Java class to the `posts` table in PostgreSQL.
+- **`@Id` & `@GeneratedValue(strategy = GenerationType.IDENTITY)`**: Lets PostgreSQL auto-generate `id` (`1, 2, 3...`) on insert.
+- **`JpaRepository<Post, Integer>`**: Gives you `.findAll()`, `.findById(id)`, `.save(post)`, and `.deleteById(id)` without writing SQL by hand.
+- **`spring.jpa.hibernate.ddl-auto=update`**: Automatically creates/updates database tables to match `@Entity` classes.
+- **`spring.jpa.show-sql=true`**: Prints the generated SQL (`Hibernate: insert into posts ...`, `Hibernate: select ...`) in the terminal.
+
+### Day 4 — Full CRUD & Input Validation
+- **DTO (Data Transfer Object)**: A simple `record` (`CreatePostRequest`, `UpdatePostRequest`) that controls what JSON the client is allowed to send (for example, keeping `id` out of the request body so PostgreSQL generates it).
+- **`@Valid`**: Placed before `@RequestBody` in `PostController` so Spring runs `@NotBlank` and `@Size` checks *before* entering the method.
+  - Invalid field values (like `""` or `"   "`) throw `MethodArgumentNotValidException` (`400 Bad Request`) and never touch PostgreSQL.
+  - Broken JSON syntax (like missing quotes) fails earlier during JSON parsing with `HttpMessageNotReadableException`.
+- **`@PathVariable`**: Grabs `{id}` from the URL (e.g., `/posts/4` → `int id = 4`).
+- **Full CRUD Endpoints & SQL Flow:**
+  - **Create (`POST /posts`)** → `postRepository.save(newPost)` → `INSERT` → **`201 Created`**
+  - **Read All (`GET /posts`)** → `postRepository.findAll()` → `SELECT` → **`200 OK`**
+  - **Read One (`GET /posts/{id}`)** → `postRepository.findById(id)` → `SELECT ... WHERE id=?` → **`200 OK`** (or **`404 Not Found`**)
+  - **Update (`PUT /posts/{id}`)** → `getPostById(id)` + `.setTitle/.setContent` + `save(...)` → `SELECT` then `UPDATE` → **`200 OK`** (or **`404 Not Found`**)
+  - **Delete (`DELETE /posts/{id}`)** → `getPostById(id)` + `delete(...)` → `SELECT` then `DELETE` → **`204 No Content`** (or **`404 Not Found`**)
+
+---
+
+## 3. How a `POST /posts` Request Works
+
+1. **Postman** sends `POST http://localhost:8080/posts` with a JSON body (`title`, `content`).
+2. **Tomcat** receives the request on port `8080` and routes it to **`PostController`**, which converts the JSON into a **`CreatePostRequest`**.
+3. **`PostController`** calls **`PostService.createPost(...)`**, which creates a new **`Post`** object.
+4. **`PostService`** calls **`PostRepository.save(...)`**, and Hibernate generates an `INSERT INTO posts ...` SQL statement.
+5. **PostgreSQL** saves the row to disk and auto-generates the `id`.
+6. The saved **`Post`** (now with its new `id`) travels back through `PostRepository` → `PostService` → `PostController` → **Postman** as JSON with status **`201 Created`**.
+
+---
+
+## 4. Running, Testing & Docker Cheat Sheet
+
+### Start the App
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+### Verify Endpoints
+- **Postman:**
+  - `GET http://localhost:8080/posts` → `200 OK`
+  - `POST http://localhost:8080/posts` (Body → raw → JSON) → `201 Created` with auto-generated `id`
+- **Browser:** Open `http://localhost:8080/posts` and check DevTools → Network tab (`200`).
+- **Terminal logs:** Watch for `Hibernate: insert into posts ...` and `Hibernate: select ... from posts`.
+
+### Common Docker Commands (`post-api-db`)
+```powershell
+# Check running containers
+docker ps
+
+# Start / stop PostgreSQL container
+docker start post-api-db
+docker stop post-api-db
+
+# Inspect rows directly in PostgreSQL
+docker exec -it post-api-db psql -U postgres -d post_api_db -c "SELECT * FROM posts;"
+
+# View container logs
+docker logs post-api-db
+```
+
+---
+
+## 5. Roadmap Status
+- **Days 1–3:** Completed & verified
+- **Day 4 (In Progress — Almost Done):** `@Valid` and full CRUD (`GET /posts/{id}`, `PUT /posts/{id}`, `DELETE /posts/{id}`) done; clean JSON error responses (`@RestControllerAdvice`) remaining
+- **Day 5:** Flyway database migrations
+- **Day 6:** Docker & Docker Compose
+- **Day 7:** Swagger/OpenAPI docs & Postman Collection

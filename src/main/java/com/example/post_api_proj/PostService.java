@@ -27,4 +27,16 @@ public class PostService {
         return postRepository.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Post not found"));
     }
+
+    public Post updatePost(int id, UpdatePostRequest incomingPost){
+        Post existingPost = getPostById(id);
+        existingPost.setTitle(incomingPost.title());
+        existingPost.setContent(incomingPost.content());
+        return postRepository.save(existingPost);
+    }
+
+    public void deletePost(int id){
+        Post existingPost = getPostById(id);
+        postRepository.delete(existingPost);
+    }
 }
