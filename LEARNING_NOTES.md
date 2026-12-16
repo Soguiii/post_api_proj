@@ -125,7 +125,41 @@ docker logs post-api-db
 
 ---
 
-## 5. Roadmap Status
+## 5. Exposing to Local Network (LAN) & Connecting Next.js
+
+### 1. Spring Boot Network Settings (`application.properties`)
+```properties
+server.address=0.0.0.0
+server.port=8080
+```
+- `0.0.0.0` lets Tomcat accept requests from other devices on your local network (not just `localhost`).
+
+### 2. CORS for Browser / Next.js Frontends (`PostController.java`)
+- Browsers block `fetch()` calls from another port or IP unless the backend allows it via `@CrossOrigin`:
+  ```java
+  @CrossOrigin(origins = "*") // for local dev; use specific frontend URL in production
+  ```
+
+### 3. Windows Firewall & Network Checklist
+- **Network Profile:** Set your active Wi-Fi or Ethernet network to **Private** (not Public).
+- **Firewall Rule:** In **Windows Defender Firewall with Advanced Security → Inbound Rules → New Rule**, allow **TCP port `8080`** on the **Private** profile only.
+- **VPNs (e.g., Cloudflare WARP):** Pause/disconnect while testing LAN connections if devices time out.
+- **Find your IP:** Run `ipconfig` and use the `IPv4 Address` under your active Wi-Fi/Ethernet adapter (e.g., `http://192.168.20.198:8080/posts`).
+- **Verify port `8080` is open / closed:**
+  ```powershell
+  netstat -ano | findstr :8080
+  ```
+  *(Stopping the app with `Ctrl + C` closes port `8080` immediately.)*
+
+### 4. Next.js Frontend (`.env.local`)
+- Store the backend URL in the Next.js project's `.env.local` (must start with `NEXT_PUBLIC_` for client-side `fetch`), and restart `npm run dev` after editing it:
+  ```env
+  NEXT_PUBLIC_API_URL=http://192.168.20.198:8080/posts
+  ```
+
+---
+
+## 6. Roadmap Status
 - **Phase 1 — Spring Boot & Embedded Tomcat:** Completed
 - **Phase 2 — Layered Architecture & Web MVC (`GET` / `POST`):** Completed
 - **Phase 3 — PostgreSQL, Docker & Spring Data JPA:** Completed
