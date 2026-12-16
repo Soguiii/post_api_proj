@@ -67,3 +67,15 @@ When you are ready to build the backend for your **Next.js** frontend:
    public class YourController { ... }
    ```
 6. **Connect Next.js** using `fetch("http://localhost:8080/...")`.
+
+---
+
+## 4. Future Feature Plan for `post-api_proj`: Attach Images to Posts
+
+**Recommended approach:** Save the image file in a local `uploads/` folder and store only the file path (`image_url`) in PostgreSQL (instead of storing raw image bytes in the database).
+
+### Implementation Plan
+1. **Database (Flyway `V3`):** Add `image_url VARCHAR(255)` to `posts` via `V3__add_image_url_to_posts.sql`, and add `private String imageUrl;` to `Post.java`.
+2. **File Upload (`MultipartFile`):** Accept `FormData` (`multipart/form-data`) from Next.js, save the file to an `uploads/` folder with a unique filename (e.g., `UUID`), and store `/uploads/<filename>` in PostgreSQL.
+3. **Serve Static Images:** Configure Spring Boot (`WebMvcConfigurer`) to serve `/uploads/**` from the local `uploads/` folder.
+4. **Next.js Frontend:** Send the image via `FormData` and display it using `<img src={`${API_BASE}${post.imageUrl}`} />`.
