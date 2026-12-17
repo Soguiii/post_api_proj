@@ -1,0 +1,7 @@
+$kind: http-request
+url: http://localhost:8080/posts/1/upvote
+method: POST
+body:
+  type: json
+  content: ""
+order: 7000

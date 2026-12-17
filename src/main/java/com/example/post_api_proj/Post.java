@@ -24,6 +24,7 @@ public class Post{
     private String content;
     private String imageUrl;
 
+    private int votes = 0;
   
 
     public Post(String title, String content){

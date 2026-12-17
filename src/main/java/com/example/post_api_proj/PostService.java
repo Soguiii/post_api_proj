@@ -47,6 +47,18 @@ public class PostService {
         postRepository.delete(existingPost);
     }
 
+    public Post upvotePost(int id){
+        Post post = getPostById(id);
+        post.setVotes(post.getVotes() + 1 );
+        return postRepository.save(post);
+    }
+
+    public Post downvotePost(int id){
+        Post post = getPostById(id);
+        post.setVotes(post.getVotes() - 1);
+        return postRepository.save(post);
+    }
+
     public Post uploadImage(int id, MultipartFile file){
         if (file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Image file is required"); 

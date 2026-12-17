@@ -21,6 +21,8 @@ services:
     container_name: post-api-app
     ports:
       - "8080:8080"
+    volumes:
+    - ./uploads:/app/uploads
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/post_api_db
       SPRING_DATASOURCE_USERNAME: postgres
@@ -31,3 +33,4 @@ services:
 
 volumes:
   postgres_data:
+  

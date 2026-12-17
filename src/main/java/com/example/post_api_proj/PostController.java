@@ -33,7 +33,19 @@ public class PostController {
     public Post gePostbyId(@PathVariable int id) {
         return postService.getPostById(id);
     }
+
     
+    @PostMapping("/posts/{id}/upvote")
+    public Post upvotePost(@PathVariable int id) {
+    
+        return postService.upvotePost(id);
+    }
+
+    @PostMapping("/posts/{id}/downvote")
+    public Post downvotePost(@PathVariable int id) {
+    
+        return postService.downvotePost(id);
+    }
 
    @PostMapping("/posts")
     @ResponseStatus(HttpStatus.CREATED)
