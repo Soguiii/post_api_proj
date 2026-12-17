@@ -1,0 +1,13 @@
+$kind: http-request
+url: http://localhost:8080/posts/1/image
+method: POST
+body:
+  type: formdata
+  content:
+    - type: file
+      key: file
+      src:
+        - /C:/Users/Soji/Downloads/Screenshot 2026-11-13 124141.png
+      description: ""
+      disabled: false
+order: 6000
