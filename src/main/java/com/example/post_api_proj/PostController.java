@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 
 @CrossOrigin(origins ="*" )
 @RestController
@@ -39,6 +40,11 @@ public class PostController {
         public Post createPost(@Valid @RequestBody CreatePostRequest newPost) {
         return postService.createPost(newPost);
     }
+    @PostMapping("/posts/{id}/image")
+    public Post uploadImage(@PathVariable int id, @RequestParam("file") MultipartFile file) {        
+        return postService.uploadImage(id, file);
+    }
+    
     @PutMapping("/posts/{id}")
     public Post updatePost(@PathVariable int id, @Valid @RequestBody UpdatePostRequest updatedPost) {
         
