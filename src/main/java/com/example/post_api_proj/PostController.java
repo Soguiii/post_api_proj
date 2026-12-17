@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-@CrossOrigin(origins ="http://localhost:3002" )
+@CrossOrigin(origins ="*" )
 @RestController
 public class PostController {
 
