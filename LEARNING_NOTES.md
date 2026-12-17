@@ -12,6 +12,8 @@ There is no frontend UI (no HTML/CSS/React). Clients like **Postman** or a web b
 - **Database & ORM:** PostgreSQL (running in Docker) + Spring Data JPA / Hibernate (`spring-boot-starter-data-jpa`)
 - **Validation:** Bean Validation (`spring-boot-starter-validation`)
 - **Migrations:** Flyway (`spring-boot-starter-flyway` + `flyway-database-postgresql`)
+- **Code Generation:** Lombok (`org.projectlombok:lombok`)
+- **Containerization:** Docker & Docker Compose
 
 ### Project File Map
 - `src/main/java/com/example/post_api_proj/PostApiProjApplication.java` — Main entry point (`@SpringBootApplication`) that starts Tomcat and wires the app.
@@ -90,6 +92,10 @@ Your API is split into clean layers so each class has one job:
   - **`healthcheck` + `depends_on`:** Makes `api` wait until PostgreSQL is ready (`pg_isready`).
   - **`"8080:8080"` (`PC_PORT:CONTAINER_PORT`):** Forwards requests from your PC/network port `8080` into the `api` container.
   - On first boot of the fresh `postgres_data` volume, Flyway (`V1`, `V2`) automatically creates the tables.
+
+### Bonus — Lombok & Phase 7 (Postman Collection)
+- **Lombok (`@Getter`, `@Setter`, `@NoArgsConstructor`, `@RequiredArgsConstructor`):** Automatically generates getters, setters, the empty JPA constructor in `Post.java`, and `private final` constructors at compile time so there's less boilerplate Java.
+- **Postman Collection (`postman/collections/POST API (Spring Boot)/`):** Saved all 5 CRUD requests (`GET`, `POST`, `PUT`, `DELETE`) using `{{baseUrl}}` and committed them to Git so teammates can test the API immediately.
 
 ---
 
@@ -189,4 +195,5 @@ server.port=8080
 - **Phase 4 — Full CRUD, Validation (`@Valid`) & Clean Error Handling (`@RestControllerAdvice`):** Completed
 - **Phase 5 — Flyway Database Migrations:** Completed
 - **Phase 6 — Docker & Docker Compose:** Completed
-- **Phase 7 — Swagger/OpenAPI Docs & Postman Collection:** In Progress (Postman Collection done — Swagger UI remaining)
+- **Bonus — Lombok:** Completed
+- **Phase 7 — API Documentation & Testing Hand-off:** Postman Collection Completed (Swagger UI skipped for now)
