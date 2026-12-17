@@ -25,10 +25,14 @@ There is no frontend UI (no HTML/CSS/React). Clients like **Postman** or a web b
 - `src/main/resources/db/migration/V1__create_posts_table.sql` — Official SQL migration blueprint for creating the `posts` table.
 - `src/main/resources/db/migration/V2__create_author_table.sql` — Second SQL migration creating the `author` table.
 - `src/main/resources/application.properties` — Database connection settings (`localhost:5432/post_api_db`), Hibernate config (`ddl-auto=validate`, `show-sql=true`), and Flyway config (`baseline-on-migrate=true`).
+- `.dockerignore` — Tells Docker to skip `.git/` and `target/` during builds.
+- `Dockerfile` — 2-stage build recipe that compiles the Spring Boot `.jar` and runs it on Java 21.
+- `docker-compose.yml` — Runs `db` (PostgreSQL 18 + volume) and `api` (Spring Boot) together on one Docker network.
+- `postman/collections/POST API (Spring Boot)/` — Saved Postman Collection requests (`GET`, `POST`, `PUT`, `DELETE`).
 
 ---
 
-## 2. What You Learned (Phases 1–5)
+## 2. What You Learned (Phases 1–6)
 
 ### Phase 1 — Spring Boot & Embedded Tomcat
 - **`@SpringBootApplication`** scans your package, wires classes together automatically, and launches the embedded **Tomcat** web server on `localhost:8080`.
@@ -74,6 +78,18 @@ Your API is split into clean layers so each class has one job:
 - **`spring.jpa.hibernate.ddl-auto=validate`:** Tells Hibernate to stop modifying tables and only verify that `Post.java` matches PostgreSQL.
 - **Core Flyway concepts/commands:** `migrate` (runs pending scripts automatically on startup), `info`, `validate` (checksum check), `baseline`, `repair`.
 - **Tested `V2` migration (`V2__create_author_table.sql`):** Placed inside `src/main/resources/db/migration/`, restarted the app, and verified `author` appeared in `\dt` with version `2` (`create author table`) recorded in `flyway_schema_history`.
+
+### Phase 6 — Docker & Docker Compose
+- **Docker vs. Git:** Git shares your source code; Docker shares the running environment (Java 21 + PostgreSQL 18) pulled from Docker Hub so anyone with Docker can run the app with one command.
+- **`Dockerfile` (2-stage build):**
+  - Stage 1 (`eclipse-temurin:21-jdk`): Compiles your code into a `.jar` using `./mvnw package -DskipTests`.
+  - Stage 2 (`eclipse-temurin:21-jre`): Copies only the `.jar` into a smaller runtime image and runs `java -jar app.jar` on port `8080`.
+- **`docker-compose.yml`:**
+  - Starts `db` (`postgres:18` with a persistent `postgres_data` volume at `/var/lib/postgresql`) and `api` (your Spring Boot container) on the same private Docker network.
+  - **`SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/post_api_db`:** Overrides `localhost:5432` from `application.properties` so `api` talks to `db` by service name.
+  - **`healthcheck` + `depends_on`:** Makes `api` wait until PostgreSQL is ready (`pg_isready`).
+  - **`"8080:8080"` (`PC_PORT:CONTAINER_PORT`):** Forwards requests from your PC/network port `8080` into the `api` container.
+  - On first boot of the fresh `postgres_data` volume, Flyway (`V1`, `V2`) automatically creates the tables.
 
 ---
 
@@ -121,6 +137,13 @@ docker exec -it post-api-db psql -U postgres -d post_api_db -c "SELECT version, 
 
 # View container logs
 docker logs post-api-db
+
+# Docker Compose commands (stop standalone post-api-db first)
+docker compose up --build      # Build & start db + api
+docker compose up -d --build   # Same, in background
+docker compose ps              # Check Compose containers
+docker compose logs -f api     # Watch live Spring Boot logs
+docker compose down            # Stop Compose containers (keeps postgres_data volume)
 ```
 
 ---
@@ -165,5 +188,5 @@ server.port=8080
 - **Phase 3 — PostgreSQL, Docker & Spring Data JPA:** Completed
 - **Phase 4 — Full CRUD, Validation (`@Valid`) & Clean Error Handling (`@RestControllerAdvice`):** Completed
 - **Phase 5 — Flyway Database Migrations:** Completed
-- **Phase 6 — Docker & Docker Compose:** Upcoming
-- **Phase 7 — Swagger/OpenAPI Docs & Postman Collection:** Upcoming
+- **Phase 6 — Docker & Docker Compose:** Completed
+- **Phase 7 — Swagger/OpenAPI Docs & Postman Collection:** In Progress (Postman Collection done — Swagger UI remaining)
