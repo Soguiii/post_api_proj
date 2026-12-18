@@ -1,0 +1,13 @@
+$kind: http-request
+url: ""
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"email\": \"kyle@example.com\",\r
+
+    \  \"password\": \"password123\"\r
+
+    }"
+order: 10000
